@@ -7,6 +7,19 @@ import quantstats_lumi.stats as stats
 import quantstats_lumi.utils as utils
 
 
+def test_rolling_greeks_uses_only_returns_in_the_window():
+    index = pd.date_range("2024-01-01", periods=6)
+    benchmark = pd.Series([0.02, -0.01, 0.01, 0.03, -0.02, 0.04], index=index)
+    returns = 0.8 * benchmark + 0.001
+    returns.iloc[0] -= 0.01
+    returns.iloc[-1] += 0.03
+
+    result = stats.rolling_greeks(returns, benchmark, periods=4)
+
+    assert result.alpha.iloc[:3].isna().all()
+    np.testing.assert_allclose(result.iloc[4][["beta", "alpha"]], [0.8, 0.001])
+
+
 def test_omega_accepts_series_without_values_attribute_error():
     returns = pd.Series([0.02, -0.01, 0.03, -0.005])
 

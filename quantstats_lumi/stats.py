@@ -1141,11 +1141,13 @@ def rolling_greeks(returns, benchmark, periods=365, prepare_returns=True):
         }
     )
     df = df.fillna(0)
-    corr = df.rolling(int(periods)).corr().unstack()["returns"]["benchmark"]
-    std = df.rolling(int(periods)).std()
+    window = df.rolling(int(periods))
+    corr = window.corr().unstack()["returns"]["benchmark"]
+    std = window.std()
     beta = corr * std["returns"] / std["benchmark"]
 
-    alpha = df["returns"].mean() - beta * df["benchmark"].mean()
+    means = window.mean()
+    alpha = means["returns"] - beta * means["benchmark"]
 
     return _pd.DataFrame(index=returns.index, data={"beta": beta, "alpha": alpha})
 
