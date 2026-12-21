@@ -526,22 +526,38 @@ def probabilistic_adjusted_sortino_ratio(
     )
 
 
-def treynor_ratio(returns, benchmark, periods=365.0, rf=0.0):
+def treynor_ratio(returns, benchmark, periods=365.0, rf=0.0, compounded=True):
     """
-    Calculates the Treynor ratio
+    Calculates the annualized Treynor ratio.
 
     Args:
         * returns (Series, DataFrame): Input return series
-        * benchmatk (String, Series, DataFrame): Benchmark to compare beta to
-        * periods (int): Freq. of returns
+        * benchmark (String, Series, DataFrame): Benchmark to compare beta to
+        * periods (int): Freq. of returns per year
+        * rf (float): Annualized risk-free rate
+        * compounded (bool): Annualize compounded return (True) or simple mean (False)
     """
     if isinstance(returns, _pd.DataFrame):
         returns = returns[returns.columns[0]]
 
+    valid = returns.dropna()
+    n_obs = len(valid)
+    if n_obs == 0:
+        return 0
+
     beta = greeks(returns, benchmark, periods=periods).to_dict().get("beta", 0)
     if beta == 0:
         return 0
-    return (comp(returns) - rf) / beta
+    if compounded:
+        total = comp(valid)
+        annualized_return = (
+            (1.0 + total) ** (float(periods) / n_obs) - 1.0
+            if (1.0 + total) > 0
+            else -1.0
+        )
+    else:
+        annualized_return = valid.mean() * float(periods)
+    return (annualized_return - rf) / beta
 
 
 def omega(returns, rf=0.0, required_return=0.0, periods=365):
@@ -891,11 +907,11 @@ def outlier_loss_ratio(returns, quantile=0.01, prepare_returns=True):
     return returns.quantile(quantile).mean() / returns[returns < 0].mean()
 
 
-def recovery_factor(returns, rf=0.0, prepare_returns=True):
+def recovery_factor(returns, rf=0.0, prepare_returns=True, compounded=True):
     """Measures how fast the strategy recovers from drawdowns"""
     if prepare_returns:
         returns = _utils._prepare_returns(returns)
-    total_returns = returns.sum() - rf
+    total_returns = (comp(returns) if compounded else returns.sum()) - rf
     max_dd = max_drawdown(returns)
     return abs(total_returns) / abs(max_dd)
 
@@ -1141,11 +1157,13 @@ def rolling_greeks(returns, benchmark, periods=365, prepare_returns=True):
         }
     )
     df = df.fillna(0)
-    corr = df.rolling(int(periods)).corr().unstack()["returns"]["benchmark"]
-    std = df.rolling(int(periods)).std()
+    window = df.rolling(int(periods))
+    corr = window.corr().unstack()["returns"]["benchmark"]
+    std = window.std()
     beta = corr * std["returns"] / std["benchmark"]
 
-    alpha = df["returns"].mean() - beta * df["benchmark"].mean()
+    means = window.mean()
+    alpha = means["returns"] - beta * means["benchmark"]
 
     return _pd.DataFrame(index=returns.index, data={"beta": beta, "alpha": alpha})
 

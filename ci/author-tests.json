@@ -1,12 +1,16 @@
 {
   "tests": [
     {
-      "path": "tests/test_small_total_return.py",
-      "reason": "Small signed compounded returns retain meaningful precision in numeric and HTML report headings."
+      "path": "tests/test_issue_regressions.py",
+      "reason": "Verify rolling_greeks window-local alpha (#93), compounded Recovery Factor, annualized Treynor Ratio, exclusive 3M/6M/1Y rolling return windows, and pandas 3.1 yearly bar plot tick labels (#92)."
     },
     {
-      "path": "tests/test_reports.py::test_html_tearsheet_summary_honors_match_dates_false",
-      "reason": "Preserve benchmark alignment and the existing report summary contract."
+      "path": "tests/test_reports.py",
+      "reason": "Verify HTML tearsheet, metrics table, and metrics_json summary contract consistency."
+    },
+    {
+      "path": "tests/test_small_total_return.py",
+      "reason": "Small signed compounded returns retain meaningful precision in numeric and HTML report headings."
     }
   ]
 }

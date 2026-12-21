@@ -158,11 +158,12 @@ def plot_returns_bars(
 
     if benchmark is None:
         colors = colors[1:]
-    df.plot(kind="bar", ax=ax, color=colors)
+    df.set_axis(df.index.astype(str)).plot(kind="bar", ax=ax, color=colors)
 
     fig.set_facecolor("white")
     ax.set_facecolor("white")
 
+    ax.set_xticks(_np.arange(len(df.index)))
     try:
         ax.set_xticklabels(df.index.year)
         years = sorted(list(set(df.index.year)))
